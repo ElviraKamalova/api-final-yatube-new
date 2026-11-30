@@ -3,7 +3,7 @@ from rest_framework import filters, mixins, permissions, viewsets
 from rest_framework.pagination import LimitOffsetPagination
 
 from posts.models import Group, Post
-from .permissions import IsAuthorOrReadOnly
+from .permissions import IsAuthenticatedAuthorOrReadOnly
 from .serializers import (
     CommentSerializer,
     FollowSerializer,
@@ -24,10 +24,7 @@ class PostViewSet(viewsets.ModelViewSet):
 
     queryset = Post.objects.select_related('author').order_by('-pub_date')
     serializer_class = PostSerializer
-    permission_classes = (
-        permissions.IsAuthenticatedOrReadOnly,
-        IsAuthorOrReadOnly,
-    )
+    permission_classes = (IsAuthenticatedAuthorOrReadOnly,)
     pagination_class = LimitOffsetPagination
 
     def perform_create(self, serializer):
@@ -39,10 +36,7 @@ class CommentViewSet(viewsets.ModelViewSet):
     """Вьюсет для CRUD-операций с комментариями к публикации."""
 
     serializer_class = CommentSerializer
-    permission_classes = (
-        permissions.IsAuthenticatedOrReadOnly,
-        IsAuthorOrReadOnly,
-    )
+    permission_classes = (IsAuthenticatedAuthorOrReadOnly,)
 
     def get_post(self):
         """Возвращает объект публикации по ID из URL или ошибку 404."""
@@ -74,7 +68,7 @@ class FollowViewSet(
 
     def get_queryset(self):
         """Возвращает список подписок текущего пользователя."""
-        return self.request.user.follower.select_related('following')
+        return self.request.user.subscriptions.select_related('following')
 
     def perform_create(self, serializer):
         """Создает подписку от имени текущего пользователя."""
